@@ -8,6 +8,8 @@ Haoshen Hong <haoshen@stanford.edu>
 """
 
 import sys
+from functools import partial
+
 
 class PartialParse(object):
     def __init__(self, sentence):
@@ -30,10 +32,11 @@ class PartialParse(object):
         ###             Order for this list doesn't matter.
         ###
         ### Note: The root token should be represented with the string "ROOT"
-        ### Note: If you need to use the sentence object to initialize anything, make sure to not directly 
-        ###       reference the sentence object.  That is, remember to NOT modify the sentence object. 
-
-
+        ### Note: If you need to use the sentence object to initialize anything, make sure to not directly
+        ###       reference the sentence object.  That is, remember to NOT modify the sentence object.
+        self.stack = ['ROOT']
+        self.buffer = sentence[:]
+        self.dependencies = []
         ### END YOUR CODE
 
 
@@ -51,8 +54,14 @@ class PartialParse(object):
         ###         1. Shift
         ###         2. Left Arc
         ###         3. Right Arc
-
-
+        if transition == "S":
+            self.stack.append(self.buffer.pop(0))
+        elif transition == "RA":
+            self.dependencies.append((self.stack[-2], self.stack[-1]))
+            self.stack.pop(-1)
+        elif transition == "LA":
+            self.dependencies.append((self.stack[-1], self.stack[-2]))
+            self.stack.pop(-2)
         ### END YOUR CODE
 
     def parse(self, transitions):
@@ -105,7 +114,15 @@ def minibatch_parse(sentences, model, batch_size):
 
 
     ### END YOUR CODE
-
+    num=0
+    partial_parses = [PartialParse(sentence) for sentence in sentences]
+    unfinished_parses = partial_parses[:]
+    while unfinished_parses:
+        for i in range(len(unfinished_parses) if len(unfinished_parses) < batch_size else batch_size):
+            transitions = model.predict(partial_parses)
+            dependencies.append(unfinished_parses[0].parse(transitions[num]))
+            unfinished_parses.pop(0)
+            num+=1
     return dependencies
 
 
