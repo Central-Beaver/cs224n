@@ -10,6 +10,8 @@ Haoshen Hong <haoshen@stanford.edu>
 import sys
 from functools import partial
 
+from narwhals import dependencies
+
 
 class PartialParse(object):
     def __init__(self, sentence):
@@ -120,8 +122,11 @@ def minibatch_parse(sentences, model, batch_size):
         minibatch = unfinished_parses[: batch_size]
         transitions = model.predict(minibatch)
         for partial_parse, transition in zip(minibatch, transitions):
-            dependencies.append(partial_parse.parse_step(transition))
-        unfinished_parses.pop(0)
+            partial_parse.parse_step(transition)
+            if not partial_parse.buffer and len(partial_parse.stack) == 1:
+                 unfinished_parses.remove(partial_parse)
+
+    dependencies = [partial_parse.dependencies for partial_parse in partial_parses]
     return dependencies
 
 
