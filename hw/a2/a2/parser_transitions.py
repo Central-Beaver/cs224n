@@ -114,15 +114,14 @@ def minibatch_parse(sentences, model, batch_size):
 
 
     ### END YOUR CODE
-    num=0
     partial_parses = [PartialParse(sentence) for sentence in sentences]
     unfinished_parses = partial_parses[:]
     while unfinished_parses:
-        for i in range(len(unfinished_parses) if len(unfinished_parses) < batch_size else batch_size):
-            transitions = model.predict(partial_parses)
-            dependencies.append(unfinished_parses[0].parse(transitions[num]))
-            unfinished_parses.pop(0)
-            num+=1
+        minibatch = unfinished_parses[: batch_size]
+        transitions = model.predict(minibatch)
+        for partial_parse, transition in zip(minibatch, transitions):
+            dependencies.append(partial_parse.parse_step(transition))
+        unfinished_parses.pop(0)
     return dependencies
 
 
